@@ -194,66 +194,139 @@ def extract_page_title(page: str) -> str:
     return html_lib.unescape(re.sub(r"\s+", " ", match.group(1))).strip()
 
 
-def extract_base_prices(supplier: dict) -> dict[str, dict]:
-    """提取服务商官方价（基础价，无时段）。"""
+USAGE_KEY_TO_PRICE_FIELD = {
+    "prompt_cache_miss_tokens": "input_price",
+    "prompt_cache_hit_tokens": "cache_price",
+    "completion_tokens": "output_price",
+}
+
+
+def _usage_to_field_map(supplier: dict) -> dict[str, str]:
+    """从比价字段中提取 usage_key 到 price_field 的映射（只用键名，不用价格）。"""
+    mapping: dict[str, str] = {}
     comparison = supplier.get("priceComparison")
-    if not isinstance(comparison, dict):
-        comparison = {}
-    group = comparison.get("provider_official") or comparison.get("model_original") or {}
-    if not isinstance(group, dict):
-        group = {}
-    items = group.get("items")
-    if not isinstance(items, list):
-        items = []
-    base: dict[str, dict] = {}
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        if item.get("period_key"):
-            continue
-        field = item.get("price_field") or item.get("usage_key")
-        details = item.get("details")
-        if not isinstance(details, list):
-            details = []
-        for index, detail in enumerate(details):
-            if not isinstance(detail, dict):
+    if isinstance(comparison, dict):
+        for group_name in ("provider_official", "model_original"):
+            group = comparison.get(group_name)
+            if not isinstance(group, dict):
                 continue
-            key = field if len(details) == 1 else f"{field}#{index + 1}"
-            actual = detail.get("actual_price") or {}
-            reference = detail.get("reference_price") or {}
-            base[key] = {
-                "actual": norm_decimal(actual.get("actual_amount")),
-                "reference": norm_decimal(reference.get("amount")),
-                "ratio": norm_decimal(detail.get("ratio_percent")),
-            }
-    if not base:
-        raise MonitorError(f"供应商 {supplier.get('name', '?')} 缺少基础价格数据")
+            items = group.get("items")
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                usage_key = item.get("usage_key")
+                price_field = item.get("price_field")
+                if usage_key and price_field:
+                    mapping.setdefault(usage_key, price_field)
+    for usage_key, price_field in USAGE_KEY_TO_PRICE_FIELD.items():
+        mapping.setdefault(usage_key, price_field)
+    return mapping
+
+
+def _cells_to_prices(cells: dict[str, dict], field_map: dict[str, str]) -> dict[str, dict]:
+    """把展示单元格转换为带原价/实付价/实付比例的精确价格结构。"""
+    base: dict[str, dict] = {}
+    for usage_key, price in cells.items():
+        field = field_map.get(usage_key, usage_key)
+        actual = price.get("actual")
+        reference = price.get("sales")
+        if reference is None:
+            reference = actual
+        ratio = None
+        if actual is not None and reference not in (None, "0"):
+            ratio = norm_decimal(
+                (Decimal(actual) / Decimal(reference)) * Decimal("100")
+            )
+        base[field] = {
+            "actual": actual,
+            "reference": reference,
+            "ratio": ratio,
+        }
     return base
 
 
+def _tiers_to_base(tiers: list, field_map: dict[str, str]) -> dict[str, dict]:
+    converted: list[dict[str, dict]] = []
+    for tier in tiers:
+        if not isinstance(tier, dict):
+            continue
+        cell_list = tier.get("cells")
+        if not isinstance(cell_list, list):
+            continue
+        cells: dict[str, dict] = {}
+        for cell in cell_list:
+            if not isinstance(cell, dict):
+                continue
+            usage_key = cell.get("usageKey")
+            if not usage_key:
+                continue
+            price = cell.get("price")
+            if not isinstance(price, dict):
+                price = {}
+            cells[usage_key] = {
+                "actual": parse_money_label(price.get("actualAmountLabel")),
+                "sales": parse_money_label(price.get("salesAmountLabel")),
+            }
+        if cells:
+            converted.append(_cells_to_prices(cells, field_map))
+
+    base: dict[str, dict] = {}
+    if len(converted) == 1:
+        return converted[0]
+    for index, prices in enumerate(converted):
+        for field, price in prices.items():
+            base[f"{field}#{index + 1}"] = price
+    return base
+
+
+def extract_base_prices(supplier: dict) -> dict[str, dict]:
+    """提取基础价（不受当前时段切换影响）。
+
+    优先从 pricingPresentation.timePeriods 中 key 为空的“基础价”读取，
+    无分时数据时读取 pricingPresentation.tiers。
+    """
+    presentation = supplier.get("pricingPresentation")
+    if not isinstance(presentation, dict):
+        presentation = {}
+    field_map = _usage_to_field_map(supplier)
+
+    display_periods = presentation.get("timePeriods")
+    base_tiers = None
+    if isinstance(display_periods, list):
+        for period in display_periods:
+            if not isinstance(period, dict):
+                continue
+            if period.get("key"):
+                continue
+            tiers = period.get("tiers")
+            if isinstance(tiers, list) and tiers:
+                base_tiers = tiers
+                break
+
+    has_time_periods = bool(presentation.get("hasTimePeriods"))
+    if base_tiers is None and not has_time_periods:
+        tiers = presentation.get("tiers")
+        if isinstance(tiers, list):
+            base_tiers = tiers
+
+    if base_tiers:
+        base = _tiers_to_base(base_tiers, field_map)
+        if base:
+            return base
+
+    raise MonitorError(f"供应商 {supplier.get('name', '?')} 缺少基础价格数据")
+
+
 def extract_model_ref(supplier: dict) -> dict[str, str | None]:
-    """提取模型原厂参考价。"""
-    comparison = supplier.get("priceComparison")
-    if not isinstance(comparison, dict):
-        comparison = {}
-    group = comparison.get("model_original")
-    if not isinstance(group, dict):
-        group = {}
-    items = group.get("items")
-    if not isinstance(items, list):
-        items = []
+    """从基础价的原价字段提取模型参考价（不读取随时段变化的数据）。"""
+    base = extract_base_prices(supplier)
     refs: dict[str, str | None] = {}
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        if item.get("period_key"):
-            continue
-        field = item.get("price_field") or item.get("usage_key")
-        details = item.get("details") or []
-        if not details:
-            continue
-        reference = details[0].get("reference_price") or {}
-        refs[field] = norm_decimal(reference.get("amount"))
+    for key, price in base.items():
+        field = key.split("#", 1)[0]
+        if field not in refs:
+            refs[field] = price.get("reference")
     return refs
 
 
