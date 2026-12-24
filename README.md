@@ -2,7 +2,12 @@
 
 监控 TokenPlus 模型页中各服务商的价格变动，通过免费通知渠道提醒。全部运行在 GitHub Actions 的 Public 仓库中，不需要服务器，也不需要付费服务。
 
-当前监控目标：`DeepSeek V4.1 Flash 1214`（可在 `config.json` 中添加更多模型页面）。
+当前监控目标：
+
+- `DeepSeek V4.1 Flash 1214`
+- `TeleAI Xing4.1-Preview`
+
+可在 `config.json` 中继续添加更多模型页面。
 
 ## 监控什么
 

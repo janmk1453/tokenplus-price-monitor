@@ -5,6 +5,12 @@
       "name": "DeepSeek V4.1 Flash 1214",
       "adapter": "tokenplus",
       "url": "https://www.tokenplus.cn/model/01a27481-d958-7425-8a5a-9a59b47c94dd/deepseek-deepseek-v4-1-flash-1214"
+    },
+    {
+      "id": "teleai-xing4-1-preview",
+      "name": "TeleAI Xing4.1-Preview",
+      "adapter": "tokenplus",
+      "url": "https://www.tokenplus.cn/model/01a20d7c-566c-77f7-a536-cbd89615cb5a/teleai-xing4-1-preview"
     }
   ]
 }

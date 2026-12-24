@@ -351,6 +351,36 @@
           }
         }
       }
+    },
+    "teleai-xing4-1-preview": {
+      "model_ref": {
+        "cache_price": "0.075",
+        "input_price": "1.5",
+        "output_price": "6"
+      },
+      "suppliers": {
+        "teleai": {
+          "base": {
+            "cache_price": {
+              "actual": "0.0075",
+              "ratio": "10",
+              "reference": "0.075"
+            },
+            "input_price": {
+              "actual": "0.15",
+              "ratio": "10",
+              "reference": "1.5"
+            },
+            "output_price": {
+              "actual": "0.6",
+              "ratio": "10",
+              "reference": "6"
+            }
+          },
+          "name": "天翼AI",
+          "periods": {}
+        }
+      }
     }
   },
   "version": 1

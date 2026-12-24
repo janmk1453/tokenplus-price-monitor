@@ -196,15 +196,28 @@ def extract_page_title(page: str) -> str:
 
 def extract_base_prices(supplier: dict) -> dict[str, dict]:
     """提取服务商官方价（基础价，无时段）。"""
-    comparison = supplier.get("priceComparison") or {}
+    comparison = supplier.get("priceComparison")
+    if not isinstance(comparison, dict):
+        comparison = {}
     group = comparison.get("provider_official") or comparison.get("model_original") or {}
+    if not isinstance(group, dict):
+        group = {}
+    items = group.get("items")
+    if not isinstance(items, list):
+        items = []
     base: dict[str, dict] = {}
-    for item in group.get("items") or []:
+    for item in items:
+        if not isinstance(item, dict):
+            continue
         if item.get("period_key"):
             continue
         field = item.get("price_field") or item.get("usage_key")
-        details = item.get("details") or []
+        details = item.get("details")
+        if not isinstance(details, list):
+            details = []
         for index, detail in enumerate(details):
+            if not isinstance(detail, dict):
+                continue
             key = field if len(details) == 1 else f"{field}#{index + 1}"
             actual = detail.get("actual_price") or {}
             reference = detail.get("reference_price") or {}
@@ -220,10 +233,19 @@ def extract_base_prices(supplier: dict) -> dict[str, dict]:
 
 def extract_model_ref(supplier: dict) -> dict[str, str | None]:
     """提取模型原厂参考价。"""
-    comparison = supplier.get("priceComparison") or {}
-    group = comparison.get("model_original") or {}
+    comparison = supplier.get("priceComparison")
+    if not isinstance(comparison, dict):
+        comparison = {}
+    group = comparison.get("model_original")
+    if not isinstance(group, dict):
+        group = {}
+    items = group.get("items")
+    if not isinstance(items, list):
+        items = []
     refs: dict[str, str | None] = {}
-    for item in group.get("items") or []:
+    for item in items:
+        if not isinstance(item, dict):
+            continue
         if item.get("period_key"):
             continue
         field = item.get("price_field") or item.get("usage_key")
@@ -240,31 +262,56 @@ def extract_periods(supplier: dict) -> dict:
 
     这里不保存时段起止时间，避免时间表变化引发提醒；也跳过时段切换。
     """
-    presentation = supplier.get("pricingPresentation") or {}
+    presentation = supplier.get("pricingPresentation")
+    if not isinstance(presentation, dict):
+        presentation = {}
     periods: dict[str, dict] = {}
 
     # 用时段名称（如“高峰”）作为稳定键；时段起止时间变化不算价格变化
     period_names: dict[str, str] = {}
-    schedule = presentation.get("periodSchedule") or {}
-    for item in schedule.get("time_periods") or []:
-        if item.get("period_key") and item.get("period_name"):
+    schedule = presentation.get("periodSchedule")
+    if not isinstance(schedule, dict):
+        schedule = {}
+    schedule_periods = schedule.get("time_periods")
+    if not isinstance(schedule_periods, list):
+        schedule_periods = []
+    for item in schedule_periods:
+        if (
+            isinstance(item, dict)
+            and item.get("period_key")
+            and item.get("period_name")
+        ):
             period_names[item["period_key"]] = item["period_name"]
 
-    for period in presentation.get("timePeriods") or []:
+    display_periods = presentation.get("timePeriods")
+    if not isinstance(display_periods, list):
+        display_periods = []
+    for period in display_periods:
+        if not isinstance(period, dict):
+            continue
         period_key = period.get("key") or ""
         if not period_key:
             # key 为空是“基础价”，已用精确数值保存
             continue
         label = period_names.get(period_key) or period.get("label") or period_key
         label = re.split(r"\s+|(?=周[一二三四五六日])|(?=\d{1,2}:\d{2})", label)[0].strip() or period_key
-        tiers = period.get("tiers") or []
+        tiers = period.get("tiers")
+        if not isinstance(tiers, list):
+            tiers = []
         for tier_index, tier in enumerate(tiers):
+            if not isinstance(tier, dict):
+                continue
             tier_name = tier.get("name") or f"档位{tier_index + 1}"
             bucket = periods.setdefault(label, {})
             if tier_name in bucket:
                 tier_name = f"{tier_name}#{tier_index + 1}"
             cells: dict[str, dict] = {}
-            for cell in tier.get("cells") or []:
+            cell_list = tier.get("cells")
+            if not isinstance(cell_list, list):
+                cell_list = []
+            for cell in cell_list:
+                if not isinstance(cell, dict):
+                    continue
                 key = cell.get("usageKey")
                 if not key:
                     continue
