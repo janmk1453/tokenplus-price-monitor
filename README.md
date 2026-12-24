@@ -49,9 +49,15 @@ state.json                  最近一次成功快照（由 Action 自动更新�
 - 目前只内置了 `tokenplus` 解析器；其它网站结构不同，需要另写适配后再把 `adapter` 指过去。
 - 新增目标后的第一次运行只建立基线，不发送变动提醒。
 
-## 配置通知渠道（免费）
+## 通知渠道
 
-在仓库页面依次进入 **Settings → Secrets and variables → Actions → New repository secret**，按需添加下面任意一组或多组。至少配置一个渠道，所有已配置渠道都会收到通知。
+在 Actions 中运行的定时任务默认会开启 **GitHub Issue 通知**：每次价格变动都会新建一个 Issue 并指派给仓库所有者，GitHub 会按你的通知设置发送邮件或 App 提醒。这一渠道无需任何配置。
+
+如需手机即时推送，可再配置下面的免费渠道。配置位置：仓库页面 **Settings → Secrets and variables → Actions → New repository secret**，按需添加任意一组或多组，所有已配置渠道都会收到通知。
+
+### GitHub Issue（内置，无需配置）
+
+由工作流自动传入 `ISSUES_REPO`、`ISSUES_TOKEN`、`ISSUES_ASSIGNEE`，不需要手动添加 Secret。本地运行时如需启用，需自行设置这三个环境变量（Token 需要 `issues: write` 权限）。
 
 ### 企业微信群机器人
 
@@ -87,17 +93,19 @@ state.json                  最近一次成功快照（由 Action 自动更新�
 
 ## 测试通知
 
-1. 先完成上面的通知渠道配置。
-2. 打开仓库 **Actions → TokenPlus Price Monitor → Run workflow**。
-3. 勾选 `test_notify`，点击运行。
-4. 收到测试消息即表示配置成功。测试运行不会修改 `state.json`。
+1. 打开仓库 **Actions → TokenPlus Price Monitor → Run workflow**。
+2. 勾选 `test_notify`，点击运行。
+3. 运行结束后，仓库的 Issues 中应出现一条标题为 `[TokenPlus 价格监控] 测试通知` 的记录；如果配置了其它渠道，也会一并收到测试消息。
+4. 测试运行不会修改 `state.json`，测试 Issue 可直接关闭。
+
+只配置了 GitHub Issue 时，测试运行同样会创建 Issue，可用来确认整个流程正常。
 
 ## 定时任务与状态
 
 - 定时规则为 `4,19,34,49 * * * *`（UTC），即每 15 分钟运行一次。GitHub 的 cron 可能延迟几分钟，这是正常现象。
 - 只有 `state.json` 发生实际变化时才提交回仓库；无变化不会产生提交。
 - 每 7 天会更新一次 `state.json` 中的 `heartbeat` 并提交，避免公开仓库 60 天无活动被 GitHub 自动停用定时工作流。
-- 若通知渠道全部发送失败，本次状态不会写入，下一次运行会重试，避免漏报。
+- 若通知渠道全部发送失败，本次状态不会写入，下一次运行会重试，避免漏报。GitHub Issue 渠道在 Actions 中默认启用，因此通常至少有一个可用出口；如不希望创建 Issue，可在工作流中去掉 `issues: write` 权限及三个 `ISSUES_*` 环境变量，并改配其它渠道。
 - 抓取或解析失败时保留上次快照并发送一次异常提醒；恢复后再发一次恢复提醒，不会反复刷屏。
 
 ## 本地运行

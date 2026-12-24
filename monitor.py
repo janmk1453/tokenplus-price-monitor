@@ -644,9 +644,42 @@ def send_email(title: str, text: str) -> None:
             smtp.send_message(message)
 
 
+def send_github_issue(title: str, text: str) -> None:
+    repo = os.environ.get("ISSUES_REPO", "").strip()
+    token = os.environ.get("ISSUES_TOKEN", "").strip()
+    url = f"https://api.github.com/repos/{repo}/issues"
+    payload: dict = {"title": title, "body": text}
+    assignee = os.environ.get("ISSUES_ASSIGNEE", "").strip()
+    if assignee:
+        payload["assignees"] = [assignee]
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json; charset=utf-8",
+            "User-Agent": UA,
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            status = response.status
+            body = response.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:300]
+        raise MonitorError(f"GitHub Issue 返回 HTTP {exc.code}: {detail}") from exc
+    if status != 201:
+        raise MonitorError(f"GitHub Issue 返回 HTTP {status}: {body[:200]}")
+
+
 def enabled_channels() -> list[tuple[str, callable]]:
     channels: list[tuple[str, callable]] = []
     env = os.environ
+    if env.get("ISSUES_REPO", "").strip() and env.get("ISSUES_TOKEN", "").strip():
+        channels.append(("GitHub Issue", send_github_issue))
     if env.get("WECOM_WEBHOOK", "").strip():
         channels.append(("企业微信", send_wecom))
     if env.get("FEISHU_WEBHOOK", "").strip():

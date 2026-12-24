@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: tokenplus-price-monitor
@@ -29,6 +30,9 @@ jobs:
 
       - name: Fetch and compare prices
         env:
+          ISSUES_REPO: ${{ github.repository }}
+          ISSUES_TOKEN: ${{ github.token }}
+          ISSUES_ASSIGNEE: ${{ github.repository_owner }}
           WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
           FEISHU_SECRET: ${{ secrets.FEISHU_SECRET }}
