@@ -56,13 +56,24 @@ state.json                  最近一次成功快照（由 Action 自动更新�
 
 ## 通知渠道
 
-在 Actions 中运行的定时任务默认会开启 **GitHub Issue 通知**：每次价格变动都会新建一个 Issue 并指派给仓库所有者，GitHub 会按你的通知设置发送邮件或 App 提醒。这一渠道无需任何配置。
+仓库当前只启用了 **ntfy** 通知，不会创建 GitHub Issue。
 
-如需手机即时推送，可再配置下面的免费渠道。配置位置：仓库页面 **Settings → Secrets and variables → Actions → New repository secret**，按需添加任意一组或多组，所有已配置渠道都会收到通知。
+其它免费渠道可按需添加，配置位置：仓库页面 **Settings → Secrets and variables → Actions → New repository secret**。配置任意一组或多组，所有已配置渠道都会收到通知。
 
-### GitHub Issue（内置，无需配置）
+### GitHub Issue（可选，默认关闭）
 
-由工作流自动传入 `ISSUES_REPO`、`ISSUES_TOKEN`、`ISSUES_ASSIGNEE`，不需要手动添加 Secret。本地运行时如需启用，需自行设置这三个环境变量（Token 需要 `issues: write` 权限）。
+当前工作流没有启用该渠道。如需开启，在 `.github/workflows/monitor.yml` 中：
+
+1. 在 `permissions` 下加入 `issues: write`。
+2. 在 `Fetch and compare prices` 步骤的 `env` 下加入：
+
+```yaml
+ISSUES_REPO: ${{ github.repository }}
+ISSUES_TOKEN: ${{ github.token }}
+ISSUES_ASSIGNEE: ${{ github.repository_owner }}
+```
+
+开启后，每次变动、抓取异常、恢复和测试通知都会新建一个 Issue 并指派给仓库所有者。不需要时删掉上述配置即可。
 
 ### 企业微信群机器人
 
@@ -100,17 +111,17 @@ state.json                  最近一次成功快照（由 Action 自动更新�
 
 1. 打开仓库 **Actions → TokenPlus Price Monitor → Run workflow**。
 2. 勾选 `test_notify`，点击运行。
-3. 运行结束后，仓库的 Issues 中应出现一条标题带 `[测试]`、格式与真实变动通知一致的示例记录；如果配置了其它渠道，也会一并收到相同的测试消息。
-4. 测试运行不会修改 `state.json`，测试 Issue 可直接关闭。
+3. 运行结束后，已配置的通知渠道会收到一条标题带 `[测试]`、格式与真实变动通知一致的示例消息。当前只配置了 ntfy，因此不会创建 Issue。
+4. 测试运行不会修改 `state.json`。
 
-只配置了 GitHub Issue 时，测试运行同样会创建 Issue，可用来确认整个流程正常。
+如果尚未配置任何通知渠道，测试命令会报错提示先完成配置。
 
 ## 定时任务与状态
 
 - 定时规则为 `4,19,34,49 * * * *`（UTC），即每 15 分钟运行一次。GitHub 的 cron 可能延迟几分钟，这是正常现象。
 - 只有 `state.json` 发生实际变化时才提交回仓库；无变化不会产生提交。
 - 每 7 天会更新一次 `state.json` 中的 `heartbeat` 并提交，避免公开仓库 60 天无活动被 GitHub 自动停用定时工作流。
-- 若通知渠道全部发送失败，本次状态不会写入，下一次运行会重试，避免漏报。GitHub Issue 渠道在 Actions 中默认启用，因此通常至少有一个可用出口；如不希望创建 Issue，可在工作流中去掉 `issues: write` 权限及三个 `ISSUES_*` 环境变量，并改配其它渠道。
+- 若所有已配置渠道都发送失败，本次状态不会写入，下一次运行会重试，避免漏报。当前仅启用 ntfy，如 ntfy 不可用，可改配企业微信、飞书、钉钉、邮件，或按需开启 GitHub Issue。
 - 抓取或解析失败时保留上次快照并发送一次异常提醒；恢复后再发一次恢复提醒，不会反复刷屏。
 
 ## 本地运行
