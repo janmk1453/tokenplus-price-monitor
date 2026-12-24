@@ -590,7 +590,7 @@ def send_dingtalk(title: str, text: str) -> None:
 
 def send_ntfy(title: str, text: str, click_url: str | None = None) -> None:
     topic = os.environ.get("NTFY_TOPIC", "").strip().strip("/")
-    server = os.environ.get("NTFY_SERVER", "https://ntfy.sh").strip().rstrip("/")
+    server = (os.environ.get("NTFY_SERVER") or "https://ntfy.sh").strip().rstrip("/")
     if not server.startswith(("http://", "https://")):
         server = "https://" + server
     url = f"{server}/{urllib.parse.quote(topic, safe='')}"
