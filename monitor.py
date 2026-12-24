@@ -431,17 +431,20 @@ def make_snapshot(page: str) -> dict:
 # --------------------------------------------------------------------------
 
 
+def fmt_change(old_value, new_value, formatter=fmt_money) -> str:
+    """Markdown 高亮调价后的新值。"""
+    return f"{formatter(old_value)} → **{formatter(new_value)}**"
+
+
 def format_price_change(label: str, old: dict, new: dict) -> str | None:
     parts: list[str] = []
     if old.get("actual") != new.get("actual"):
-        parts.append(f"{fmt_money(old.get('actual'))} → {fmt_money(new.get('actual'))}")
+        parts.append(fmt_change(old.get("actual"), new.get("actual")))
     if old.get("reference") != new.get("reference"):
-        parts.append(
-            f"原价 {fmt_money(old.get('reference'))} → {fmt_money(new.get('reference'))}"
-        )
+        parts.append("原价 " + fmt_change(old.get("reference"), new.get("reference")))
     if old.get("ratio") != new.get("ratio"):
         parts.append(
-            f"实付比例 {fmt_ratio(old.get('ratio'))} → {fmt_ratio(new.get('ratio'))}"
+            "实付比例 " + fmt_change(old.get("ratio"), new.get("ratio"), fmt_ratio)
         )
     if not parts:
         return None
@@ -449,7 +452,7 @@ def format_price_change(label: str, old: dict, new: dict) -> str | None:
 
 
 def format_price_detail(price: dict) -> str:
-    parts = [fmt_money(price.get("actual"))]
+    parts = [f"**{fmt_money(price.get('actual'))}**"]
     if price.get("ratio") not in (None, "100"):
         parts.append(f"实付比例 {fmt_ratio(price.get('ratio'))}")
     if price.get("reference") not in (None, price.get("actual")):
@@ -500,12 +503,17 @@ def diff_snapshots(old: dict, new: dict) -> list[str]:
     for key in sorted(set(old_ref) | set(new_ref)):
         label = base_field_label(key)
         if key not in old_ref:
-            lines.append(f"原厂参考价新增 · {label}：{fmt_money(new_ref[key])}")
+            lines.append(
+                f"**原厂参考价** · 新增 {label}：**{fmt_money(new_ref[key])}**"
+            )
         elif key not in new_ref:
-            lines.append(f"原厂参考价移除 · {label}（原 {fmt_money(old_ref[key])}）")
+            lines.append(
+                f"**原厂参考价** · 移除 {label}（原 {fmt_money(old_ref[key])}）"
+            )
         elif old_ref[key] != new_ref[key]:
             lines.append(
-                f"原厂参考价 · {label}：{fmt_money(old_ref[key])} → {fmt_money(new_ref[key])}"
+                f"**原厂参考价** · {label}："
+                + fmt_change(old_ref[key], new_ref[key])
             )
 
     old_suppliers = old.get("suppliers") or {}
@@ -514,12 +522,12 @@ def diff_snapshots(old: dict, new: dict) -> list[str]:
     for slug in sorted(set(new_suppliers) - set(old_suppliers)):
         supplier = new_suppliers[slug]
         lines.append(
-            f"新增供应商：{supplier.get('name') or slug}"
+            f"**新增供应商**：{supplier.get('name') or slug}"
             f"（{summarize_base(supplier.get('base') or {})}）"
         )
     for slug in sorted(set(old_suppliers) - set(new_suppliers)):
         supplier = old_suppliers[slug]
-        lines.append(f"下架供应商：{supplier.get('name') or slug}")
+        lines.append(f"**下架供应商**：{supplier.get('name') or slug}")
 
     for slug in sorted(set(old_suppliers) & set(new_suppliers)):
         old_supplier = old_suppliers[slug]
@@ -532,28 +540,28 @@ def diff_snapshots(old: dict, new: dict) -> list[str]:
             label = base_field_label(key)
             if key not in old_base:
                 lines.append(
-                    f"{name} · 新增价格项 {label}：{format_price_detail(new_base[key])}"
+                    f"**{name}** · 新增价格项 {label}：{format_price_detail(new_base[key])}"
                 )
             elif key not in new_base:
                 lines.append(
-                    f"{name} · 移除价格项 {label}（原 {format_price_detail(old_base[key])}）"
+                    f"**{name}** · 移除价格项 {label}（原 {format_price_detail(old_base[key])}）"
                 )
             else:
                 line = format_price_change(label, old_base[key], new_base[key])
                 if line:
-                    lines.append(f"{name} · {line}")
+                    lines.append(f"**{name}** · {line}")
 
         old_periods = old_supplier.get("periods") or {}
         new_periods = new_supplier.get("periods") or {}
         for period_label in sorted(set(old_periods) | set(new_periods)):
             if period_label not in old_periods:
                 lines.append(
-                    f"{name} · 新增时段价「{period_label}」："
+                    f"**{name}** · 新增时段价「{period_label}」："
                     f"{summarize_period(new_periods[period_label])}"
                 )
                 continue
             if period_label not in new_periods:
-                lines.append(f"{name} · 移除时段价「{period_label}」")
+                lines.append(f"**{name}** · 移除时段价「{period_label}」")
                 continue
 
             old_tiers = old_periods[period_label]
@@ -561,12 +569,12 @@ def diff_snapshots(old: dict, new: dict) -> list[str]:
             for tier_name in sorted(set(old_tiers) | set(new_tiers)):
                 if tier_name not in old_tiers:
                     lines.append(
-                        f"{name} · {period_label} · 新增档位 {tier_name}："
+                        f"**{name}** · {period_label} · 新增档位 {tier_name}："
                         f"{summarize_period({tier_name: new_tiers[tier_name]})}"
                     )
                     continue
                 if tier_name not in new_tiers:
-                    lines.append(f"{name} · {period_label} · 移除档位 {tier_name}")
+                    lines.append(f"**{name}** · {period_label} · 移除档位 {tier_name}")
                     continue
 
                 old_cells = old_tiers[tier_name]
@@ -575,28 +583,32 @@ def diff_snapshots(old: dict, new: dict) -> list[str]:
                     label = usage_label(usage_key)
                     if usage_key not in old_cells:
                         lines.append(
-                            f"{name} · {period_label} · 新增 {label}："
+                            f"**{name}** · {period_label} · 新增 {label}："
                             f"{fmt_money(new_cells[usage_key].get('actual'))}"
                         )
                     elif usage_key not in new_cells:
-                        lines.append(f"{name} · {period_label} · 移除 {label}")
+                        lines.append(f"**{name}** · {period_label} · 移除 {label}")
                     else:
                         old_price = old_cells[usage_key]
                         new_price = new_cells[usage_key]
                         parts: list[str] = []
                         if old_price.get("actual") != new_price.get("actual"):
                             parts.append(
-                                f"{fmt_money(old_price.get('actual'))} → "
-                                f"{fmt_money(new_price.get('actual'))}"
+                                fmt_change(
+                                    old_price.get("actual"), new_price.get("actual")
+                                )
                             )
                         if old_price.get("sales") != new_price.get("sales"):
                             parts.append(
-                                f"原价 {fmt_money(old_price.get('sales'))} → "
-                                f"{fmt_money(new_price.get('sales'))}"
+                                "原价 "
+                                + fmt_change(
+                                    old_price.get("sales"), new_price.get("sales")
+                                )
                             )
                         if parts:
                             lines.append(
-                                f"{name} · {period_label} · {label}：" + "；".join(parts)
+                                f"**{name}** · {period_label} · {label}："
+                                + "；".join(parts)
                             )
 
     return lines
@@ -640,11 +652,23 @@ def split_text(text: str, limit_bytes: int = 1800) -> list[str]:
     return chunks or [""]
 
 
+def markdown_to_plain(text: str) -> str:
+    """给只支持纯文本的渠道使用：去掉常见的 Markdown 标记。"""
+    result = text
+    result = re.sub(r"^#{1,6}\s+", "", result, flags=re.M)
+    result = re.sub(r"^>\s?", "", result, flags=re.M)
+    result = re.sub(r"\*\*(.+?)\*\*", r"\1", result)
+    result = re.sub(r"\[(.+?)\]\((https?://[^)\s]+)\)", r"\1（\2）", result)
+    result = re.sub(r"`([^`]+)`", r"\1", result)
+    return result
+
+
 def send_wecom(title: str, text: str) -> None:
     webhook = os.environ.get("WECOM_WEBHOOK", "").strip()
-    for chunk in split_text(text):
+    for chunk in split_text(text, 1800):
         body = json.dumps(
-            {"msgtype": "text", "text": {"content": chunk}}, ensure_ascii=False
+            {"msgtype": "markdown", "markdown": {"content": chunk}},
+            ensure_ascii=False,
         ).encode("utf-8")
         status, response = http_post(
             webhook, body, {"Content-Type": "application/json; charset=utf-8"}
@@ -659,7 +683,7 @@ def send_wecom(title: str, text: str) -> None:
 def send_feishu(title: str, text: str) -> None:
     webhook = os.environ.get("FEISHU_WEBHOOK", "").strip()
     secret = os.environ.get("FEISHU_SECRET", "").strip()
-    for chunk in split_text(text, 3500):
+    for chunk in split_text(markdown_to_plain(text), 3500):
         payload: dict = {"msg_type": "text", "content": {"text": chunk}}
         if secret:
             timestamp = str(int(time.time()))
@@ -696,7 +720,11 @@ def send_dingtalk(title: str, text: str) -> None:
         )
     for chunk in split_text(text, 3500):
         body = json.dumps(
-            {"msgtype": "text", "text": {"content": chunk}}, ensure_ascii=False
+            {
+                "msgtype": "markdown",
+                "markdown": {"title": title[:64], "text": chunk},
+            },
+            ensure_ascii=False,
         ).encode("utf-8")
         status, response = http_post(
             webhook, body, {"Content-Type": "application/json; charset=utf-8"}
@@ -713,16 +741,24 @@ def send_ntfy(title: str, text: str, click_url: str | None = None) -> None:
     server = (os.environ.get("NTFY_SERVER") or "https://ntfy.sh").strip().rstrip("/")
     if not server.startswith(("http://", "https://")):
         server = "https://" + server
-    url = f"{server}/{urllib.parse.quote(topic, safe='')}"
-    headers = {
-        "Title": "TokenPlus price update",
-        "Content-Type": "text/plain; charset=utf-8",
-    }
-    if click_url:
-        headers["Click"] = click_url
-    status, response = http_post(url, text.encode("utf-8"), headers)
-    if status // 100 != 2:
-        raise MonitorError(f"ntfy 返回 HTTP {status}: {response[:200]}")
+    url = f"{server}/"
+    chunks = split_text(text, 3500)
+    for index, chunk in enumerate(chunks):
+        payload: dict = {
+            "topic": topic,
+            "message": chunk,
+            "title": title if index == 0 else f"{title}（续）",
+            "markdown": True,
+            "priority": 3,
+        }
+        if click_url:
+            payload["click"] = click_url
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        status, response = http_post(
+            url, body, {"Content-Type": "application/json; charset=utf-8"}
+        )
+        if status // 100 != 2:
+            raise MonitorError(f"ntfy 返回 HTTP {status}: {response[:200]}")
 
 
 def send_email(title: str, text: str) -> None:
@@ -746,7 +782,7 @@ def send_email(title: str, text: str) -> None:
     message["Subject"] = title
     message["From"] = sender
     message["To"] = ", ".join(recipients)
-    message.set_content(text)
+    message.set_content(markdown_to_plain(text))
 
     context = ssl.create_default_context()
     if port == 465:
@@ -850,45 +886,50 @@ def notify(title: str, text: str, click_url: str | None = None) -> int:
 
 
 def change_message(name: str, url: str, changes: list[str]) -> tuple[str, str]:
-    title = f"[TokenPlus 价格监控] {name} 价格变动"
+    title = f"价格变动｜{name}"
     lines = [
-        title,
-        f"时间：{now_cn_text()}",
-        f"模型：{name}",
-        f"页面：{url}",
+        "## 价格变动",
         "",
-        "变动明细：",
+        f"**模型**：{name}  ",
+        f"**时间**：{now_cn_text()}  ",
+        f"**页面**：[打开模型页]({url})",
+        "",
+        "### 变动明细",
+        "",
     ]
     lines.extend(f"- {change}" for change in changes)
-    lines.extend(["", "已忽略峰谷时段切换与性能指标变化。"])
+    lines.extend(["", "> 已忽略峰谷时段切换与性能指标变化。"])
     return title, "\n".join(lines)
 
 
 def error_message(name: str, url: str, error: str) -> tuple[str, str]:
-    title = f"[TokenPlus 价格监控] {name} 抓取异常"
+    title = f"抓取异常｜{name}"
+    safe_error = error.replace("`", "'")
     text = "\n".join(
         [
-            title,
-            f"时间：{now_cn_text()}",
-            f"模型：{name}",
-            f"页面：{url}",
+            "## 抓取异常",
             "",
-            f"原因：{error}",
+            f"**模型**：{name}  ",
+            f"**时间**：{now_cn_text()}  ",
+            f"**页面**：[打开模型页]({url})",
             "",
-            "已保留上一次成功快照；恢复后会再次通知。",
+            f"**原因**：`{safe_error}`",
+            "",
+            "> 已保留上一次成功快照；恢复后会再次通知。",
         ]
     )
     return title, text
 
 
 def recovery_message(name: str, url: str) -> tuple[str, str]:
-    title = f"[TokenPlus 价格监控] {name} 已恢复"
+    title = f"监控已恢复｜{name}"
     text = "\n".join(
         [
-            title,
-            f"时间：{now_cn_text()}",
-            f"模型：{name}",
-            f"页面：{url}",
+            "## 监控已恢复",
+            "",
+            f"**模型**：{name}  ",
+            f"**时间**：{now_cn_text()}  ",
+            f"**页面**：[打开模型页]({url})",
             "",
             "抓取与解析已恢复正常，期间若有价格变动会在本条之后发送。",
         ]
@@ -903,21 +944,31 @@ def test_message(config: dict) -> tuple[str, str]:
     name = str(target.get("name") or target.get("id") or "示例模型")
     url = str(target.get("url") or "")
     demo_changes = [
-        "新增供应商：示例供应商A（测试）（非缓存输入 ¥0.3，缓存命中 ¥0.006，输出 ¥1.2，实付比例 30%）",
-        "下架供应商：示例供应商B（测试）",
-        "百度千帆 · 缓存命中：¥0.0068 → ¥0.006；实付比例 34% → 30%",
-        "百度千帆 · 非缓存输入：¥0.34 → ¥0.3；实付比例 34% → 30%",
-        "百度千帆 · 输出：¥1.36 → ¥1.2；实付比例 34% → 30%",
-        "硅基流动 · 高峰 · 非缓存输入：¥2 → ¥1.8",
+        "**新增供应商**：示例供应商A（测试）（非缓存输入 ¥0.3，缓存命中 ¥0.006，输出 ¥1.2，实付比例 30%）",
+        "**下架供应商**：示例供应商B（测试）",
+        "**百度千帆** · 缓存命中：¥0.0068 → **¥0.006**；实付比例 34% → **30%**",
+        "**百度千帆** · 非缓存输入：¥0.34 → **¥0.3**；实付比例 34% → **30%**",
+        "**百度千帆** · 输出：¥1.36 → **¥1.2**；实付比例 34% → **30%**",
+        "**硅基流动** · 高峰 · 非缓存输入：¥2 → **¥1.8**",
     ]
-    base_title, text = change_message(name, url, demo_changes)
-    title = base_title.replace("[TokenPlus 价格监控] ", "[TokenPlus 价格监控] [测试] ", 1)
-    lines = text.splitlines()
-    lines[0] = title
+    title = f"测试通知｜{name}"
+    lines = [
+        "## 价格变动（测试）",
+        "",
+        f"**模型**：{name}  ",
+        f"**时间**：{now_cn_text()}  ",
+        f"**页面**：[打开模型页]({url})",
+        "",
+        "### 变动明细",
+        "",
+    ]
+    lines.extend(f"- {change}" for change in demo_changes)
     lines.extend(
         [
             "",
-            "本条为格式测试，未发生真实价格变动；真实消息标题不含 [测试]。",
+            "> 已忽略峰谷时段切换与性能指标变化。",
+            "",
+            "> 本条为格式测试，未发生真实价格变动；真实消息标题不含“测试”。",
         ]
     )
     return title, "\n".join(lines)
