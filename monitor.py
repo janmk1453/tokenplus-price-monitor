@@ -777,17 +777,29 @@ def recovery_message(name: str, url: str) -> tuple[str, str]:
 
 
 def test_message(config: dict) -> tuple[str, str]:
-    title = "[TokenPlus 价格监控] 测试通知"
-    lines = [
-        title,
-        f"时间：{now_cn_text()}",
-        "",
-        "如果你收到这条消息，说明通知渠道配置成功。",
-        "",
-        "当前监控目标：",
+    """构造与真实变动通知同格式的测试消息。"""
+    targets = config.get("targets") or []
+    target = targets[0] if targets else {}
+    name = str(target.get("name") or target.get("id") or "示例模型")
+    url = str(target.get("url") or "")
+    demo_changes = [
+        "新增供应商：示例供应商A（测试）（非缓存输入 ¥0.3，缓存命中 ¥0.006，输出 ¥1.2，实付比例 30%）",
+        "下架供应商：示例供应商B（测试）",
+        "百度千帆 · 缓存命中：¥0.0068 → ¥0.006；实付比例 34% → 30%",
+        "百度千帆 · 非缓存输入：¥0.34 → ¥0.3；实付比例 34% → 30%",
+        "百度千帆 · 输出：¥1.36 → ¥1.2；实付比例 34% → 30%",
+        "硅基流动 · 高峰 · 非缓存输入：¥2 → ¥1.8",
     ]
-    for target in config.get("targets") or []:
-        lines.append(f"- {target.get('name') or target.get('id')}: {target.get('url')}")
+    base_title, text = change_message(name, url, demo_changes)
+    title = base_title.replace("[TokenPlus 价格监控] ", "[TokenPlus 价格监控] [测试] ", 1)
+    lines = text.splitlines()
+    lines[0] = title
+    lines.extend(
+        [
+            "",
+            "本条为格式测试，未发生真实价格变动；真实消息标题不含 [测试]。",
+        ]
+    )
     return title, "\n".join(lines)
 
 

@@ -95,7 +95,7 @@ state.json                  最近一次成功快照（由 Action 自动更新�
 
 1. 打开仓库 **Actions → TokenPlus Price Monitor → Run workflow**。
 2. 勾选 `test_notify`，点击运行。
-3. 运行结束后，仓库的 Issues 中应出现一条标题为 `[TokenPlus 价格监控] 测试通知` 的记录；如果配置了其它渠道，也会一并收到测试消息。
+3. 运行结束后，仓库的 Issues 中应出现一条标题带 `[测试]`、格式与真实变动通知一致的示例记录；如果配置了其它渠道，也会一并收到相同的测试消息。
 4. 测试运行不会修改 `state.json`，测试 Issue 可直接关闭。
 
 只配置了 GitHub Issue 时，测试运行同样会创建 Issue，可用来确认整个流程正常。
