@@ -1,0 +1,10 @@
+{
+  "targets": [
+    {
+      "id": "deepseek-v4-1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "adapter": "tokenplus",
+      "url": "https://www.tokenplus.cn/model/01a27481-d958-7425-8a5a-9a59b47c94dd/deepseek-deepseek-v4-1-flash-1214"
+    }
+  ]
+}

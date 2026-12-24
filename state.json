@@ -1,0 +1,357 @@
+{
+  "heartbeat": "2026-12-24T19:53:22+00:00",
+  "targets": {
+    "deepseek-v4-1-flash-1214": {
+      "model_ref": {
+        "cache_price": "0.02",
+        "input_price": "1",
+        "output_price": "4"
+      },
+      "suppliers": {
+        "alibaba-bailian": {
+          "base": {
+            "cache_price": {
+              "actual": "0.02",
+              "ratio": "100",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "1",
+              "ratio": "100",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "4",
+              "ratio": "100",
+              "reference": "4"
+            }
+          },
+          "name": "阿里云百炼",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "8",
+                  "sales": null
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.04",
+                  "sales": null
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "2",
+                  "sales": null
+                }
+              }
+            }
+          }
+        },
+        "baidu-qianfan": {
+          "base": {
+            "cache_price": {
+              "actual": "0.0068",
+              "ratio": "34",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "0.34",
+              "ratio": "34",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "1.36",
+              "ratio": "34",
+              "reference": "4"
+            }
+          },
+          "name": "百度千帆",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "2.72",
+                  "sales": "8"
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.0136",
+                  "sales": "0.04"
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "0.68",
+                  "sales": "2"
+                }
+              }
+            }
+          }
+        },
+        "byteplus-fangzhou": {
+          "base": {
+            "cache_price": {
+              "actual": "0.019",
+              "ratio": "95",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "0.95",
+              "ratio": "95",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "3.8",
+              "ratio": "95",
+              "reference": "4"
+            }
+          },
+          "name": "火山方舟",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "7.6",
+                  "sales": "8"
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.038",
+                  "sales": "0.04"
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "1.9",
+                  "sales": "2"
+                }
+              }
+            }
+          }
+        },
+        "deepseek": {
+          "base": {
+            "cache_price": {
+              "actual": "0.02",
+              "ratio": "100",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "1",
+              "ratio": "100",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "4",
+              "ratio": "100",
+              "reference": "4"
+            }
+          },
+          "name": "DeepSeek",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "8",
+                  "sales": null
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.04",
+                  "sales": null
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "2",
+                  "sales": null
+                }
+              }
+            }
+          }
+        },
+        "minimax": {
+          "base": {
+            "cache_price": {
+              "actual": "0.016",
+              "ratio": "80",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "0.8",
+              "ratio": "80",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "3.2",
+              "ratio": "80",
+              "reference": "4"
+            }
+          },
+          "name": "MiniMax",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "6.4",
+                  "sales": "8"
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.032",
+                  "sales": "0.04"
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "1.6",
+                  "sales": "2"
+                }
+              }
+            }
+          }
+        },
+        "shujubao": {
+          "base": {
+            "cache_price": {
+              "actual": "0.0074",
+              "ratio": "37",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "0.37",
+              "ratio": "37",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "1.48",
+              "ratio": "37",
+              "reference": "4"
+            }
+          },
+          "name": "数据宝",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "2.96",
+                  "sales": "8"
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.0148",
+                  "sales": "0.04"
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "0.74",
+                  "sales": "2"
+                }
+              }
+            }
+          }
+        },
+        "siliconflow": {
+          "base": {
+            "cache_price": {
+              "actual": "0.02",
+              "ratio": "100",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "1",
+              "ratio": "100",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "4",
+              "ratio": "100",
+              "reference": "4"
+            }
+          },
+          "name": "硅基流动",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "8",
+                  "sales": null
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.04",
+                  "sales": null
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "2",
+                  "sales": null
+                }
+              }
+            }
+          }
+        },
+        "tokenplus-select": {
+          "base": {
+            "cache_price": {
+              "actual": "0.009",
+              "ratio": "45",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "0.45",
+              "ratio": "45",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "1.8",
+              "ratio": "45",
+              "reference": "4"
+            }
+          },
+          "name": "TokenPlus 优选",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "3.6",
+                  "sales": "8"
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.018",
+                  "sales": "0.04"
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "0.9",
+                  "sales": "2"
+                }
+              }
+            }
+          }
+        },
+        "weiyuanzhichuang": {
+          "base": {
+            "cache_price": {
+              "actual": "0.007",
+              "ratio": "35",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "0.35",
+              "ratio": "35",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "1.4",
+              "ratio": "35",
+              "reference": "4"
+            }
+          },
+          "name": "唯元智创",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "2.8",
+                  "sales": "8"
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.014",
+                  "sales": "0.04"
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "0.7",
+                  "sales": "2"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": 1
+}
