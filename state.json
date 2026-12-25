@@ -198,6 +198,44 @@
             }
           }
         },
+        "qijizhifeng": {
+          "base": {
+            "cache_price": {
+              "actual": "0.007",
+              "ratio": "35",
+              "reference": "0.02"
+            },
+            "input_price": {
+              "actual": "0.35",
+              "ratio": "35",
+              "reference": "1"
+            },
+            "output_price": {
+              "actual": "1.4",
+              "ratio": "35",
+              "reference": "4"
+            }
+          },
+          "name": "奇绩智峰",
+          "periods": {
+            "高峰": {
+              "默认档位": {
+                "completion_tokens": {
+                  "actual": "2.8",
+                  "sales": "8"
+                },
+                "prompt_cache_hit_tokens": {
+                  "actual": "0.014",
+                  "sales": "0.04"
+                },
+                "prompt_cache_miss_tokens": {
+                  "actual": "0.7",
+                  "sales": "2"
+                }
+              }
+            }
+          }
+        },
         "shujubao": {
           "base": {
             "cache_price": {
