@@ -11,6 +11,18 @@
       "name": "TeleAI Xing4.1-Preview",
       "adapter": "tokenplus",
       "url": "https://www.tokenplus.cn/model/01a20d7c-566c-77f7-a536-cbd89615cb5a/teleai-xing4-1-preview"
+    },
+    {
+      "id": "tencent-hy4-flash",
+      "name": "Tencent HY4 Flash",
+      "adapter": "tokenplus",
+      "url": "https://www.tokenplus.cn/model/01a1f894-8f68-7964-a339-2a17feb5d079/tencent-hy4-flash"
+    },
+    {
+      "id": "hy4-1-flash",
+      "name": "Hy4.1 Flash",
+      "adapter": "tokenplus",
+      "url": "https://www.tokenplus.cn/model/01a2a65f-eda8-7c0d-a1ce-6c2c72086697/hy4-1-flash"
     }
   ]
 }

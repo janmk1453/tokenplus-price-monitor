@@ -6,6 +6,8 @@
 
 - `DeepSeek V4.1 Flash 1214`
 - `TeleAI Xing4.1-Preview`
+- `Tencent HY4 Flash`
+- `Hy4.1 Flash`
 
 可在 `config.json` 中继续添加更多模型页面。
 
