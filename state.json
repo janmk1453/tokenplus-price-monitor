@@ -2,6 +2,7 @@
   "heartbeat": "2026-12-24T19:53:22+00:00",
   "targets": {
     "deepseek-v4-1-flash-1214": {
+      "_error": "URLError: <urlopen error timed out>",
       "model_ref": {
         "cache_price": "0.02",
         "input_price": "1",
@@ -391,6 +392,7 @@
       }
     },
     "hy4-1-flash": {
+      "_error": "URLError: <urlopen error timed out>",
       "model_ref": {
         "cache_price": "0.02",
         "input_price": "0.5",
@@ -421,6 +423,7 @@
       }
     },
     "teleai-xing4-1-preview": {
+      "_error": "URLError: <urlopen error timed out>",
       "model_ref": {
         "cache_price": "0.075",
         "input_price": "1.5",
@@ -451,6 +454,7 @@
       }
     },
     "tencent-hy4-flash": {
+      "_error": "URLError: <urlopen error timed out>",
       "model_ref": {
         "cache_price": "0.02",
         "input_price": "0.5",
