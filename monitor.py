@@ -937,6 +937,53 @@ def recovery_message(name: str, url: str) -> tuple[str, str]:
     return title, text
 
 
+def aggregate_error_message(items: list[tuple[str, str, str]]) -> tuple[str, str]:
+    """多个目标同时抓取异常时合为一条通知。items: (name, url, error)。"""
+    title = f"抓取异常（{len(items)} 个目标）"
+    lines = [
+        "## 抓取异常",
+        "",
+        f"**时间**：{now_cn_text()}  ",
+        f"**影响目标**：{len(items)} 个",
+        "",
+        "### 目标与原因",
+        "",
+    ]
+    for name, url, error in items:
+        safe_error = error.replace("`", "'")
+        lines.append(f"- **{name}** · [打开模型页]({url}) · 原因：`{safe_error}`")
+    lines.extend(
+        [
+            "",
+            "> 已保留各目标上一次成功快照；恢复后会再通知相同目标。",
+            "",
+            "> 相同错误不会重复提醒。",
+        ]
+    )
+    return title, "\n".join(lines)
+
+
+def aggregate_recovery_message(items: list[tuple[str, str]]) -> tuple[str, str]:
+    """多个目标同时恢复时合为一条通知。items: (name, url)。"""
+    title = f"监控已恢复（{len(items)} 个目标）"
+    lines = [
+        "## 监控已恢复",
+        "",
+        f"**时间**：{now_cn_text()}  ",
+        f"**恢复目标**：{len(items)} 个",
+        "",
+    ]
+    for name, url in items:
+        lines.append(f"- **{name}** · [打开模型页]({url})")
+    lines.extend(
+        [
+            "",
+            "> 抓取与解析已恢复正常；本轮及后续运行会继续对比价格。",
+        ]
+    )
+    return title, "\n".join(lines)
+
+
 def test_message(config: dict) -> tuple[str, str]:
     """构造与真实变动通知同格式的测试消息。"""
     targets = config.get("targets") or []
@@ -1021,6 +1068,8 @@ def run(dry_run: bool = False) -> int:
     new_state = json.loads(original_state_text)
 
     pending: list[tuple[str, str, str | None]] = []  # title, text, click_url
+    error_events: list[tuple[str, str, str]] = []  # name, url, error
+    recovery_events: list[tuple[str, str]] = []  # name, url
 
     for target in targets:
         target_id = str(target.get("id") or "").strip()
@@ -1052,12 +1101,12 @@ def run(dry_run: bool = False) -> int:
                     "suppliers": {},
                     "_error": error,
                 }
-                pending.append((*error_message(name, url, error), url))
+                error_events.append((name, url, error))
             elif previous.get("_error") != error:
                 updated = dict(previous)
                 updated["_error"] = error
                 new_state["targets"][target_id] = updated
-                pending.append((*error_message(name, url, error), url))
+                error_events.append((name, url, error))
             else:
                 print(f"[{target_id}] 错误状态未变化，不重复通知")
             continue
@@ -1083,7 +1132,7 @@ def run(dry_run: bool = False) -> int:
         new_state["targets"][target_id] = snapshot
 
         if had_error:
-            pending.append((*recovery_message(name, url), url))
+            recovery_events.append((name, url))
 
         if changes:
             print(f"[{target_id}] 发现 {len(changes)} 条变动：{page_title}")
@@ -1095,6 +1144,23 @@ def run(dry_run: bool = False) -> int:
                 f"[{target_id}] 无变动（{len(snapshot['suppliers'])} 个供应商，"
                 f"数据时间 {now_cn_text()}）"
             )
+
+    # 多个目标同时异常 / 恢复时合并成一条消息，避免一次发多条
+    if recovery_events:
+        if len(recovery_events) == 1:
+            title, text = recovery_message(*recovery_events[0])
+            pending.append((title, text, recovery_events[0][1]))
+        else:
+            title, text = aggregate_recovery_message(recovery_events)
+            pending.append((title, text, None))
+
+    if error_events:
+        if len(error_events) == 1:
+            title, text = error_message(*error_events[0])
+            pending.append((title, text, error_events[0][1]))
+        else:
+            title, text = aggregate_error_message(error_events)
+            pending.append((title, text, None))
 
     # 心跳：定期更新状态，避免公开仓库 60 天无提交被停用定时任务
     current_time = now_utc()
