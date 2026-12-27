@@ -1071,6 +1071,11 @@ def run(dry_run: bool = False) -> int:
     error_events: list[tuple[str, str, str]] = []  # name, url, error
     recovery_events: list[tuple[str, str]] = []  # name, url
 
+    try:
+        error_threshold = max(1, int(config.get("error_notify_threshold", 3)))
+    except (TypeError, ValueError):
+        error_threshold = 3
+
     for target in targets:
         target_id = str(target.get("id") or "").strip()
         url = str(target.get("url") or "").strip()
@@ -1096,19 +1101,30 @@ def run(dry_run: bool = False) -> int:
             error = f"{type(exc).__name__}: {exc}"
             print(f"[{target_id}] 抓取/解析失败: {error}", file=sys.stderr)
             if previous is None:
-                new_state["targets"][target_id] = {
-                    "model_ref": {},
-                    "suppliers": {},
-                    "_error": error,
-                }
-                error_events.append((name, url, error))
-            elif previous.get("_error") != error:
-                updated = dict(previous)
-                updated["_error"] = error
-                new_state["targets"][target_id] = updated
-                error_events.append((name, url, error))
+                updated = {"model_ref": {}, "suppliers": {}}
+                previous_count = 0
             else:
-                print(f"[{target_id}] 错误状态未变化，不重复通知")
+                updated = dict(previous)
+                if previous.get("_error") and "_error_count" not in previous:
+                    # 兼容旧状态：已经通知过，视为已达到阈值
+                    previous_count = error_threshold
+                else:
+                    try:
+                        previous_count = int(previous.get("_error_count") or 0)
+                    except (TypeError, ValueError):
+                        previous_count = 0
+            count = min(previous_count + 1, error_threshold)
+            updated["_error"] = error
+            updated["_error_count"] = count
+            new_state["targets"][target_id] = updated
+            if previous_count < error_threshold <= count:
+                error_events.append((name, url, error))
+            elif count >= error_threshold:
+                print(f"[{target_id}] 本次故障已通知过，不重复提醒（第 {count} 次）")
+            else:
+                print(
+                    f"[{target_id}] 连续失败 {count} 次，未达 {error_threshold} 次阈值，暂不通知"
+                )
             continue
 
         if previous is None:
@@ -1117,6 +1133,19 @@ def run(dry_run: bool = False) -> int:
             continue
 
         had_error = bool(previous.get("_error"))
+        if had_error:
+            if "_error_count" not in previous:
+                # 兼容旧状态：旧版一旦报错就通知过
+                had_alerted_error = True
+            else:
+                try:
+                    had_alerted_error = (
+                        int(previous.get("_error_count") or 0) >= error_threshold
+                    )
+                except (TypeError, ValueError):
+                    had_alerted_error = False
+        else:
+            had_alerted_error = False
         old_clean = {
             key: previous.get(key, {})
             for key in ("model_ref", "suppliers")
@@ -1131,8 +1160,10 @@ def run(dry_run: bool = False) -> int:
         changes = diff_snapshots(old_clean, snapshot)
         new_state["targets"][target_id] = snapshot
 
-        if had_error:
+        if had_error and had_alerted_error:
             recovery_events.append((name, url))
+        elif had_error:
+            print(f"[{target_id}] 偶发失败已恢复（未达通知阈值），不发送恢复提醒")
 
         if changes:
             print(f"[{target_id}] 发现 {len(changes)} 条变动：{page_title}")
