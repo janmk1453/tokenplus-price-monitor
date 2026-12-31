@@ -430,18 +430,18 @@
         "teleai": {
           "base": {
             "cache_price": {
-              "actual": "0.0075",
-              "ratio": "10",
+              "actual": "0.075",
+              "ratio": "100",
               "reference": "0.075"
             },
             "input_price": {
-              "actual": "0.15",
-              "ratio": "10",
+              "actual": "1.5",
+              "ratio": "100",
               "reference": "1.5"
             },
             "output_price": {
-              "actual": "0.6",
-              "ratio": "10",
+              "actual": "6",
+              "ratio": "100",
               "reference": "6"
             }
           },
